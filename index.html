@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Pallets por Fletero</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* (El mismo CSS que ya tenías, se mantiene igual para no cambiar el diseño) */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f6f9; color: #1f2937; padding: 12px; font-size: 14px; }
+  .container { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.25rem; margin-bottom: 12px; text-align: center; color: #0f172a; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .filters label { font-weight: 600; font-size: .75rem; color: #475569; display: block; margin-bottom: 4px; }
+  select { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 14px; }
+  .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { background: #eff6ff; border-radius: 10px; padding: 10px; text-align: center; }
+  .kpi.clic { cursor: pointer; position: relative; }
+  .kpi.clic:hover { background: #dbeafe; }
+  .kpi .label { font-size: .7rem; color: #475569; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .value { font-size: 1.4rem; font-weight: 700; color: #1e40af; }
+  .kpi .sub { font-size: .62rem; color: #64748b; margin-top: 3px; line-height: 1.2; }
+  .kpi .hint { font-size: .6rem; color: #64748b; margin-top: 2px; }
+  .detail-box { display: none; margin-top: 10px; border-top: 1px dashed #cbd5e1; padding-top: 8px; text-align: left; }
+  .detail-box.open { display: block; }
+  .detail-box .dt-title { font-size: .75rem; font-weight: 700; color: #1e40af; margin-bottom: 6px; }
+  .detail-scroll { max-height: 220px; overflow-y: auto; }
+  .chart-wrap { position: relative; height: 260px; }
+  table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f1f5f9; font-size: .68rem; text-transform: uppercase; color: #475569; position: sticky; top: 0; }
+  td.num { text-align: right; }
+  .table-scroll { max-height: 260px; overflow-y: auto; }
+  .status { font-size: .8rem; color: #64748b; text-align: center; padding: 6px; font-weight: bold; }
+  @media (min-width: 600px) {
+    .filters { grid-template-columns: repeat(4, 1fr); }
+    .kpi-row { grid-template-columns: 1fr 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📦 Pallets por Fletero</h1>
+
+  <div class="card" style="text-align: center; padding: 10px;">
+    <div class="status" id="status" style="color: #2563eb;">⏳ Cargando datos del reporte...</div>
+  </div>
+
+  <div class="card">
+    <div class="filters">
+      <div><label for="fechaFilter">Fecha</label><select id="fechaFilter"><option value="">Todas</option></select></div>
+      <div><label for="tipoFilter">Tipo de Carga</label><select id="tipoFilter"><option value="">Todos</option></select></div>
+      <div><label for="cargaFilter">Carga</label><select id="cargaFilter"><option value="">Todas</option></select></div>
+      <div><label for="enterosFilter">P Enteros</label><select id="enterosFilter"><option value="">Todos</option></select></div>
+    </div>
+  </div>
+
+  <div class="card kpi-row">
+    <div class="kpi clic" id="kpiEnterosCard" title="Toca para ver el detalle">
+      <div class="label">Pallets Enteros</div>
+      <div class="value" id="kpiEnteros">0</div>
+      <div class="hint">👆 ver detalle</div>
+      <div class="detail-box" id="detailEnteros">
+        <div class="dt-title">Detalle de Pallets Enteros</div>
+        <div class="detail-scroll">
+          <table>
+            <thead><tr><th>COD PROD</th><th>DETALLE</th><th class="num">P ENTEROS</th></tr></thead>
+            <tbody id="detailEnterosBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi">
+      <div class="label">Prom. Pallets Preparados</div>
+      <div class="value" id="kpiPreparados">0</div>
+      <div class="sub" id="kpiPreparadosSub">—</div>
+    </div>
+
+    <div class="kpi">
+      <div class="label">Fleteros</div>
+      <div class="value" id="kpiFleteros">0</div>
+    </div>
+  </div>
+
+  <div class="card"><div class="chart-wrap"><canvas id="chartPallets"></canvas></div></div>
+
+  <div class="card">
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Fletero</th><th class="num">P. Enteros</th><th class="num">P. Preparados</th></tr></thead>
+        <tbody id="tableBody"><tr><td colspan="3" class="status">Sin datos</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+let rawData = [];
+let filteredData = [];
+let chartInstance = null;
+
+const statusEl = document.getElementById('status');
+const fechaFilter = document.getElementById('fechaFilter');
+const tipoFilter = document.getElementById('tipoFilter');
+const cargaFilter = document.getElementById('cargaFilter');
+const enterosFilter = document.getElementById('enterosFilter');
+
+const kpiEnteros = document.getElementById('kpiEnteros');
+const kpiPreparados = document.getElementById('kpiPreparados');
+const kpiPreparadosSub = document.getElementById('kpiPreparadosSub');
+const kpiFleteros = document.getElementById('kpiFleteros');
+const detailEnteros = document.getElementById('detailEnteros');
+const detailEnterosBody = document.getElementById('detailEnterosBody');
+const tableBody = document.getElementById('tableBody');
+
+const allFilters = [
+  { el: fechaFilter, key: 'fecha' },
+  { el: tipoFilter, key: 'tipo' },
+  { el: cargaFilter, key: 'carga' },
+  { el: enterosFilter, key: 'enteros' }
+];
+
+function toNum(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return isNaN(v) ? 0 : v;
+  let s = String(v).trim().replace(/\s/g, '');
+  if (!s) return 0;
+  const lastComma = s.lastIndexOf(',');
+  const lastDot = s.lastIndexOf('.');
+  if (lastComma > -1 && lastDot > -1) {
+    if (lastComma > lastDot) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(/,/g, '');
+  } else if (lastComma > -1) {
+    const parts = s.split(',');
+    if (parts.length === 2 && parts[1].length === 3) s = parts.join('');
+    else s = s.replace(',', '.');
+  }
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+// CARGA AUTOMÁTICA DEL JSON
+async function loadData() {
+  try {
+    // Busca el archivo datos.json en la misma carpeta del index.html
+    const response = await fetch('datos.json');
+    if (!response.ok) throw new Error('No se encontró el archivo datos.json');
+    const data = await response.json();
+    
+    rawData = data.map(r => ({
+      fecha: String(r.fecha || '').trim(),
+      fletero: String(r.fletero || '').trim(),
+      enteros: toNum(r.enteros),
+      preparados: toNum(r.preparados),
+      tipo: String(r.tipo || '').trim(),
+      carga: String(r.carga || '').trim(),
+      codProd: String(r.codProd || '').trim(),
+      detalle: String(r.detalle || '').trim()
+    })).filter(r => r.fletero);
+
+    statusEl.textContent = `✅ Datos actualizados (${rawData.length} registros)`;
+    statusEl.style.color = '#16a34a'; // Verde
+    refreshAllFilterOptions();
+    applyFilters();
+  } catch (error) {
+    console.error(error);
+    statusEl.textContent = '⚠️ Error al cargar los datos. Asegúrate de que el archivo datos.json esté en el repositorio.';
+    statusEl.style.color = '#dc2626'; // Rojo
+  }
+}
+
+// Iniciar carga automática al abrir la página
+loadData();
+
+function refreshAllFilterOptions() {
+  allFilters.forEach(target => {
+    const current = target.el.value;
+    const others = allFilters.filter(f => f !== target);
+    const pool = rawData.filter(r =>
+      others.every(f => !f.el.value || String(r[f.key]) === String(f.el.value))
+    );
+
+    let values;
+    if (target.key === 'enteros') {
+      values = [...new Set(pool.map(r => r.enteros))].sort((a, b) => a - b);
+    } else {
+      values = [...new Set(pool.map(r => r[target.key]).filter(v => v !== ''))].sort();
+    }
+
+    let html;
+    if (target.key === 'enteros') {
+      html = '<option value="">Todos</option>' + values.map(v => `<option value="${v}">${v}</option>`).join('');
+    } else {
+      html = `<option value="">${target.key === 'fecha' ? 'Todas' : 'Todos'}</option>` + values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    }
+    target.el.innerHTML = html;
+
+    if (values.some(v => String(v) === String(current))) {
+      target.el.value = current;
+    } else {
+      target.el.value = '';
+    }
+  });
+}
+
+allFilters.forEach(f => {
+  f.el.addEventListener('change', () => {
+    refreshAllFilterOptions();
+    applyFilters();
+  });
+});
+
+function applyFilters() {
+  const f = fechaFilter.value;
+  const t = tipoFilter.value;
+  const c = cargaFilter.value;
+  const e = enterosFilter.value;
+
+  filteredData = rawData.filter(r =>
+    (!f || r.fecha === f) &&
+    (!t || r.tipo === t) &&
+    (!c || r.carga === c) &&
+    (e === '' || String(r.enteros) === String(e))
+  );
+  render();
+}
+
+function render() {
+  const map = new Map();
+  let totalEnteros = 0;
+
+  filteredData.forEach(r => {
+    if (!map.has(r.fletero)) map.set(r.fletero, { enteros: 0, preparados: 0 });
+    const item = map.get(r.fletero);
+    item.enteros += r.enteros;
+    item.preparados += r.preparados;
+    totalEnteros += r.enteros;
+  });
+
+  const prepValidos = filteredData.map(r => r.preparados).filter(v => v > 0);
+  const sumaPrep = prepValidos.reduce((a, b) => a + b, 0);
+  const promedioPreparados = prepValidos.length ? (sumaPrep / prepValidos.length) : 0;
+
+  kpiPreparadosSub.textContent = prepValidos.length
+    ? `${prepValidos.length} reg. con dato · suma ${sumaPrep.toLocaleString('es-CO')}`
+    : (filteredData.length ? `0 de ${filteredData.length} reg. con dato` : 'Sin registros');
+
+  kpiEnteros.textContent = totalEnteros.toLocaleString('es-CO');
+  kpiPreparados.textContent = promedioPreparados.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  kpiFleteros.textContent = map.size;
+
+  const entMap = new Map();
+  filteredData.forEach(r => {
+    if (r.enteros <= 0) return;
+    const key = r.codProd + '||' + r.detalle;
+    if (!entMap.has(key)) entMap.set(key, { codProd: r.codProd || '-', detalle: r.detalle || '-', total: 0 });
+    entMap.get(key).total += r.enteros;
+  });
+  const entRows = [...entMap.values()].sort((a, b) => b.total - a.total);
+  detailEnterosBody.innerHTML = entRows.length
+    ? entRows.map(r => `<tr><td>${escapeHtml(r.codProd)}</td><td>${escapeHtml(r.detalle)}</td><td class="num">${r.total.toLocaleString('es-CO')}</td></tr>`).join('')
+    : '<tr><td colspan="3" class="status">Sin pallets enteros</td></tr>';
+
+  const entries = [...map.entries()].sort((a, b) => b[1].enteros - a[1].enteros);
+  const labels = entries.map(e => e[0]);
+  const dataEnteros = entries.map(e => e[1].enteros);
+  const dataPreparados = entries.map(e => e[1].preparados);
+
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(document.getElementById('chartPallets').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'P. Enteros', data: dataEnteros, backgroundColor: '#2563eb', borderRadius: 4 },
+        { label: 'P. Preparados', data: dataPreparados, backgroundColor: '#f59e0b', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { font: { size: 10 }, maxRotation: 45, minRotation: 0 }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#e2e8f0' } }
+      }
+    }
+  });
+
+  if (!entries.length) {
+    tableBody.innerHTML = '<tr><td colspan="3" class="status">Sin datos para los filtros</td></tr>';
+    return;
+  }
+  tableBody.innerHTML = entries.map(([fletero, v]) => `
+    <tr>
+      <td>${escapeHtml(fletero)}</td>
+      <td class="num">${v.enteros.toLocaleString('es-CO')}</td>
+      <td class="num">${v.preparados.toLocaleString('es-CO')}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('kpiEnterosCard').addEventListener('click', (ev) => {
+  if (ev.target.closest('.detail-box')) return;
+  detailEnteros.classList.toggle('open');
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+</script>
+</body>
+</html>
