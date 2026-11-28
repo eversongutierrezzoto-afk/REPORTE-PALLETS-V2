@@ -3,49 +3,187 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Pallets por Fletero</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<title>Reporte de Pallets Completos y Preparados por Fletero</title>
 <style>
-  /* (El mismo CSS que ya tenías, se mantiene igual para no cambiar el diseño) */
+  /* Diseño General */
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f6f9; color: #1f2937; padding: 12px; font-size: 14px; }
-  .container { max-width: 900px; margin: 0 auto; }
-  h1 { font-size: 1.25rem; margin-bottom: 12px; text-align: center; color: #0f172a; }
-  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .filters label { font-weight: 600; font-size: .75rem; color: #475569; display: block; margin-bottom: 4px; }
-  select { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 14px; }
-  .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .kpi { background: #eff6ff; border-radius: 10px; padding: 10px; text-align: center; }
-  .kpi.clic { cursor: pointer; position: relative; }
-  .kpi.clic:hover { background: #dbeafe; }
-  .kpi .label { font-size: .7rem; color: #475569; text-transform: uppercase; letter-spacing: .5px; }
-  .kpi .value { font-size: 1.4rem; font-weight: 700; color: #1e40af; }
-  .kpi .sub { font-size: .62rem; color: #64748b; margin-top: 3px; line-height: 1.2; }
-  .kpi .hint { font-size: .6rem; color: #64748b; margin-top: 2px; }
-  .detail-box { display: none; margin-top: 10px; border-top: 1px dashed #cbd5e1; padding-top: 8px; text-align: left; }
-  .detail-box.open { display: block; }
-  .detail-box .dt-title { font-size: .75rem; font-weight: 700; color: #1e40af; margin-bottom: 6px; }
-  .detail-scroll { max-height: 220px; overflow-y: auto; }
-  .chart-wrap { position: relative; height: 260px; }
-  table { width: 100%; border-collapse: collapse; font-size: .78rem; }
-  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #e2e8f0; }
-  th { background: #f1f5f9; font-size: .68rem; text-transform: uppercase; color: #475569; position: sticky; top: 0; }
-  td.num { text-align: right; }
-  .table-scroll { max-height: 260px; overflow-y: auto; }
-  .status { font-size: .8rem; color: #64748b; text-align: center; padding: 6px; font-weight: bold; }
-  @media (min-width: 600px) {
-    .filters { grid-template-columns: repeat(4, 1fr); }
-    .kpi-row { grid-template-columns: 1fr 1fr 1fr; }
+  body { 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+    background: #f8fafc; 
+    color: #1e293b; 
+    padding: 16px 12px; 
+    font-size: 14px; 
   }
+  .container { max-width: 1000px; margin: 0 auto; }
+  
+  h1 { 
+    font-size: 1.1rem; 
+    margin-bottom: 16px; 
+    text-align: center; 
+    color: #0f172a; 
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    line-height: 1.3;
+  }
+
+  /* Tarjetas de KPIs */
+  .kpi-row { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 12px; 
+    margin-bottom: 16px; 
+  }
+  @media (min-width: 768px) {
+    .kpi-row { grid-template-columns: repeat(4, 1fr); }
+  }
+  .kpi { 
+    background: #ffffff; 
+    border-radius: 12px; 
+    padding: 16px 10px; 
+    text-align: center; 
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid #e2e8f0;
+    transition: transform 0.2s;
+  }
+  .kpi.clic { cursor: pointer; }
+  .kpi.clic:active { transform: scale(0.98); }
+  .kpi .label { 
+    font-size: 0.7rem; 
+    color: #64748b; 
+    text-transform: uppercase; 
+    letter-spacing: 0.5px; 
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .kpi .value { 
+    font-size: 1.6rem; 
+    font-weight: 800; 
+    color: #0f172a; 
+  }
+  .kpi .sub { 
+    font-size: 0.65rem; 
+    color: #94a3b8; 
+    margin-top: 4px; 
+    line-height: 1.2; 
+  }
+  .kpi .hint { 
+    font-size: 0.6rem; 
+    color: #3b82f6; 
+    margin-top: 6px; 
+    font-weight: 600;
+  }
+
+  /* Detalles Desplegables */
+  .detail-box { 
+    display: none; 
+    margin-top: 12px; 
+    border-top: 1px solid #e2e8f0; 
+    padding-top: 10px; 
+    text-align: left; 
+    grid-column: 1 / -1; /* Ocupa todo el ancho en la fila */
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .detail-box.open { display: block; }
+  .detail-box .dt-title { font-size: 0.8rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+  .detail-scroll { max-height: 250px; overflow-y: auto; }
+
+  /* Filtros */
+  .card { 
+    background: #ffffff; 
+    border-radius: 12px; 
+    padding: 16px; 
+    margin-bottom: 16px; 
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); 
+    border: 1px solid #e2e8f0;
+  }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (min-width: 768px) {
+    .filters { grid-template-columns: repeat(4, 1fr); }
+  }
+  .filters label { font-weight: 700; font-size: 0.7rem; color: #475569; display: block; margin-bottom: 6px; text-transform: uppercase; }
+  select { 
+    width: 100%; 
+    padding: 10px; 
+    border: 1px solid #cbd5e1; 
+    border-radius: 8px; 
+    background: #f8fafc; 
+    font-size: 14px; 
+    color: #1e293b;
+    outline: none;
+  }
+  select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
+
+  /* Tablas */
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f8fafc; font-size: 0.7rem; text-transform: uppercase; color: #64748b; font-weight: 700; position: sticky; top: 0; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:hover td { background: #f8fafc; }
+
+  .status { font-size: 0.85rem; text-align: center; padding: 12px; font-weight: 600; }
+  .table-scroll { max-height: 400px; overflow-y: auto; border-radius: 8px; border: 1px solid #e2e8f0; }
+
+  /* Firma Digital */
+  .footer { 
+    text-align: right; 
+    margin-top: 24px; 
+    padding-top: 16px; 
+    border-top: 1px dashed #cbd5e1; 
+    color: #94a3b8; 
+    font-size: 0.75rem;
+    font-family: monospace;
+    letter-spacing: 2px;
+  }
+  .footer strong { color: #64748b; }
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>📦 Pallets por Fletero</h1>
+  <h1>Reporte de Pallets Completos y Preparados por Fletero</h1>
 
-  <div class="card" style="text-align: center; padding: 10px;">
-    <div class="status" id="status" style="color: #2563eb;">⏳ Cargando datos del reporte...</div>
+  <div class="card" style="padding: 8px 16px; margin-bottom: 16px;">
+    <div class="status" id="status" style="color: #3b82f6;">⏳ Cargando datos...</div>
+  </div>
+
+  <div class="kpi-row" id="kpiContainer">
+    <!-- Tarjeta 1: Pallets Enteros -->
+    <div class="kpi clic" id="kpiEnterosCard">
+      <div class="label">PALLETS ENTEROS</div>
+      <div class="value" id="kpiEnteros">0</div>
+      <div class="hint">👆 ver detalle</div>
+      
+      <!-- Detalle desplegable ocupará todo el ancho en la fila -->
+      <div class="detail-box" id="detailEnteros">
+        <div class="dt-title">Detalle de Pallets Enteros</div>
+        <div class="detail-scroll">
+          <table>
+            <thead><tr><th>COD</th><th>DETALLE</th><th class="num">PALLETS</th></tr></thead>
+            <tbody id="detailEnterosBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tarjeta 2: Pallets Mix -->
+    <div class="kpi">
+      <div class="label">PALLETS MIX</div>
+      <div class="value" id="kpiMix">0</div>
+    </div>
+
+    <!-- Tarjeta 3: Total Pallets -->
+    <div class="kpi">
+      <div class="label">TOTAL PALLETS</div>
+      <div class="value" id="kpiTotalPallets">0</div>
+      <div class="sub" id="kpiTotalPalletsSub">—</div>
+    </div>
+
+    <!-- Tarjeta 4: Fleteros -->
+    <div class="kpi">
+      <div class="label">FLETEROS</div>
+      <div class="value" id="kpiFleteros">0</div>
+    </div>
   </div>
 
   <div class="card">
@@ -57,50 +195,31 @@
     </div>
   </div>
 
-  <div class="card kpi-row">
-    <div class="kpi clic" id="kpiEnterosCard" title="Toca para ver el detalle">
-      <div class="label">Pallets Enteros</div>
-      <div class="value" id="kpiEnteros">0</div>
-      <div class="hint">👆 ver detalle</div>
-      <div class="detail-box" id="detailEnteros">
-        <div class="dt-title">Detalle de Pallets Enteros</div>
-        <div class="detail-scroll">
-          <table>
-            <thead><tr><th>COD PROD</th><th>DETALLE</th><th class="num">P ENTEROS</th></tr></thead>
-            <tbody id="detailEnterosBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <div class="kpi">
-      <div class="label">Prom. Pallets Preparados</div>
-      <div class="value" id="kpiPreparados">0</div>
-      <div class="sub" id="kpiPreparadosSub">—</div>
-    </div>
-
-    <div class="kpi">
-      <div class="label">Fleteros</div>
-      <div class="value" id="kpiFleteros">0</div>
-    </div>
-  </div>
-
-  <div class="card"><div class="chart-wrap"><canvas id="chartPallets"></canvas></div></div>
-
   <div class="card">
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Fletero</th><th class="num">P. Enteros</th><th class="num">P. Preparados</th></tr></thead>
-        <tbody id="tableBody"><tr><td colspan="3" class="status">Sin datos</td></tr></tbody>
+        <thead>
+          <tr>
+            <th>Fletero</th>
+            <th class="num">Pallets Enteros</th>
+            <th class="num">Pallets Mix</th>
+            <th class="num">Total Pallets</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"><tr><td colspan="4" class="status">Sin datos</td></tr></tbody>
       </table>
     </div>
+  </div>
+
+  <!-- Firma Digital -->
+  <div class="footer">
+    EGS
   </div>
 </div>
 
 <script>
 let rawData = [];
 let filteredData = [];
-let chartInstance = null;
 
 const statusEl = document.getElementById('status');
 const fechaFilter = document.getElementById('fechaFilter');
@@ -109,8 +228,9 @@ const cargaFilter = document.getElementById('cargaFilter');
 const enterosFilter = document.getElementById('enterosFilter');
 
 const kpiEnteros = document.getElementById('kpiEnteros');
-const kpiPreparados = document.getElementById('kpiPreparados');
-const kpiPreparadosSub = document.getElementById('kpiPreparadosSub');
+const kpiMix = document.getElementById('kpiMix');
+const kpiTotalPallets = document.getElementById('kpiTotalPallets');
+const kpiTotalPalletsSub = document.getElementById('kpiTotalPalletsSub');
 const kpiFleteros = document.getElementById('kpiFleteros');
 const detailEnteros = document.getElementById('detailEnteros');
 const detailEnterosBody = document.getElementById('detailEnterosBody');
@@ -142,12 +262,10 @@ function toNum(v) {
   return isNaN(n) ? 0 : n;
 }
 
-// CARGA AUTOMÁTICA DEL JSON
 async function loadData() {
   try {
-    // Busca el archivo datos.json en la misma carpeta del index.html
     const response = await fetch('datos.json');
-    if (!response.ok) throw new Error('No se encontró el archivo datos.json');
+    if (!response.ok) throw new Error('No se encontró datos.json');
     const data = await response.json();
     
     rawData = data.map(r => ({
@@ -162,17 +280,16 @@ async function loadData() {
     })).filter(r => r.fletero);
 
     statusEl.textContent = `✅ Datos actualizados (${rawData.length} registros)`;
-    statusEl.style.color = '#16a34a'; // Verde
+    statusEl.style.color = '#16a34a';
     refreshAllFilterOptions();
     applyFilters();
   } catch (error) {
     console.error(error);
-    statusEl.textContent = '⚠️ Error al cargar los datos. Asegúrate de que el archivo datos.json esté en el repositorio.';
-    statusEl.style.color = '#dc2626'; // Rojo
+    statusEl.textContent = '⚠️ Error al cargar los datos.';
+    statusEl.style.color = '#dc2626';
   }
 }
 
-// Iniciar carga automática al abrir la página
 loadData();
 
 function refreshAllFilterOptions() {
@@ -230,28 +347,64 @@ function applyFilters() {
 
 function render() {
   const map = new Map();
-  let totalEnteros = 0;
+  let globalTotalEnteros = 0;
+  
+  // Acumuladores globales para los cálculos de las tarjetas superiores
+  let globalSumaPrep = 0;
+  let globalCountPrep = 0;
 
   filteredData.forEach(r => {
-    if (!map.has(r.fletero)) map.set(r.fletero, { enteros: 0, preparados: 0 });
+    if (!map.has(r.fletero)) map.set(r.fletero, { enteros: 0, preparadosSum: 0, preparadosCount: 0 });
     const item = map.get(r.fletero);
     item.enteros += r.enteros;
-    item.preparados += r.preparados;
-    totalEnteros += r.enteros;
+    
+    // Solo sumamos preparados si el valor es mayor a 0
+    if (r.preparados > 0) {
+      item.preparadosSum += r.preparados;
+      item.preparadosCount++;
+      
+      globalSumaPrep += r.preparados;
+      globalCountPrep++;
+    }
+    globalTotalEnteros += r.enteros;
   });
 
-  const prepValidos = filteredData.map(r => r.preparados).filter(v => v > 0);
-  const sumaPrep = prepValidos.reduce((a, b) => a + b, 0);
-  const promedioPreparados = prepValidos.length ? (sumaPrep / prepValidos.length) : 0;
+  // 1. Calcular Promedio Global de Preparados
+  const promedioGlobalPreparados = globalCountPrep ? (globalSumaPrep / globalCountPrep) : 0;
+  
+  // 2. Calcular Pallets Mix Global (Total Preparados calculados - Pallets Enteros)
+  let globalTotalPallets = 0;
+  let globalTotalMix = 0;
 
-  kpiPreparadosSub.textContent = prepValidos.length
-    ? `${prepValidos.length} reg. con dato · suma ${sumaPrep.toLocaleString('es-CO')}`
-    : (filteredData.length ? `0 de ${filteredData.length} reg. con dato` : 'Sin registros');
+  // Recalculamos mapeando los fleteros para armar la tabla final
+  const entries = [];
+  map.forEach((v, fletero) => {
+    const promFletero = v.preparadosCount ? (v.preparadosSum / v.preparadosCount) : 0;
+    // Mix = Promedio de preparados del fletero - Pallets enteros del fletero
+    const mixFletero = Math.max(0, promFletero - v.enteros);
+    const totalFletero = v.enteros + mixFletero;
+    
+    globalTotalPallets += totalFletero;
+    globalTotalMix += mixFletero;
 
-  kpiEnteros.textContent = totalEnteros.toLocaleString('es-CO');
-  kpiPreparados.textContent = promedioPreparados.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    entries.push({
+      fletero,
+      enteros: v.enteros,
+      mix: mixFletero,
+      total: totalFletero
+    });
+  });
+
+  // Actualizar Tarjetas
+  kpiEnteros.textContent = globalTotalEnteros.toLocaleString('es-CO');
+  kpiMix.textContent = globalTotalMix.toLocaleString('es-CO', { maximumFractionDigits: 1 });
+  
+  kpiTotalPallets.textContent = globalTotalPallets.toLocaleString('es-CO', { maximumFractionDigits: 1 });
+  kpiTotalPalletsSub.textContent = `Prom. Base: ${promedioGlobalPreparados.toLocaleString('es-CO', { maximumFractionDigits: 2 })}`;
+  
   kpiFleteros.textContent = map.size;
 
+  // Detalle de Pallets Enteros (Agrupado por COD y DETALLE)
   const entMap = new Map();
   filteredData.forEach(r => {
     if (r.enteros <= 0) return;
@@ -260,44 +413,25 @@ function render() {
     entMap.get(key).total += r.enteros;
   });
   const entRows = [...entMap.values()].sort((a, b) => b.total - a.total);
+  
   detailEnterosBody.innerHTML = entRows.length
     ? entRows.map(r => `<tr><td>${escapeHtml(r.codProd)}</td><td>${escapeHtml(r.detalle)}</td><td class="num">${r.total.toLocaleString('es-CO')}</td></tr>`).join('')
     : '<tr><td colspan="3" class="status">Sin pallets enteros</td></tr>';
 
-  const entries = [...map.entries()].sort((a, b) => b[1].enteros - a[1].enteros);
-  const labels = entries.map(e => e[0]);
-  const dataEnteros = entries.map(e => e[1].enteros);
-  const dataPreparados = entries.map(e => e[1].preparados);
-
-  if (chartInstance) chartInstance.destroy();
-  chartInstance = new Chart(document.getElementById('chartPallets').getContext('2d'), {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [
-        { label: 'P. Enteros', data: dataEnteros, backgroundColor: '#2563eb', borderRadius: 4 },
-        { label: 'P. Preparados', data: dataPreparados, backgroundColor: '#f59e0b', borderRadius: 4 }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
-      scales: {
-        x: { ticks: { font: { size: 10 }, maxRotation: 45, minRotation: 0 }, grid: { display: false } },
-        y: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#e2e8f0' } }
-      }
-    }
-  });
+  // Actualizar Tabla Resumen (Ordenada por total descendente)
+  entries.sort((a, b) => b.total - a.total);
 
   if (!entries.length) {
-    tableBody.innerHTML = '<tr><td colspan="3" class="status">Sin datos para los filtros</td></tr>';
+    tableBody.innerHTML = '<tr><td colspan="4" class="status">Sin datos para los filtros</td></tr>';
     return;
   }
-  tableBody.innerHTML = entries.map(([fletero, v]) => `
+  
+  tableBody.innerHTML = entries.map(e => `
     <tr>
-      <td>${escapeHtml(fletero)}</td>
-      <td class="num">${v.enteros.toLocaleString('es-CO')}</td>
-      <td class="num">${v.preparados.toLocaleString('es-CO')}</td>
+      <td>${escapeHtml(e.fletero)}</td>
+      <td class="num">${e.enteros.toLocaleString('es-CO')}</td>
+      <td class="num">${e.mix.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+      <td class="num" style="font-weight: 700;">${e.total.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
     </tr>
   `).join('');
 }
